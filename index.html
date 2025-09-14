@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chatbot</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .chat-container {
+      width: 420px;
+      height: 600px;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-header {
+      background: linear-gradient(90deg, #0078ff, #00c6ff);
+      color: #fff;
+      padding: 15px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .chat-header img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+    }
+    .chat-body {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background: #f9f9f9;
+    }
+    .chat-message {
+      margin: 10px 0;
+      display: flex;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .chat-message.user {
+      justify-content: flex-end;
+    }
+    .chat-message .bubble {
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: 20px;
+      line-height: 1.4;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .chat-message.user .bubble {
+      background: #0078ff;
+      color: #fff;
+      border-bottom-right-radius: 5px;
+    }
+    .chat-message.bot .bubble {
+      background: #eee;
+      border-bottom-left-radius: 5px;
+    }
+    .chat-footer {
+      display: flex;
+      padding: 10px;
+      border-top: 1px solid #ddd;
+      background: #fff;
+    }
+    .chat-footer input {
+      flex: 1;
+      padding: 12px;
+      border-radius: 20px;
+      border: 1px solid #ddd;
+      outline: none;
+    }
+    .chat-footer button {
+      margin-left: 10px;
+      background: #0078ff;
+      border: none;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .chat-footer button:hover {
+      background: #005fcc;
+    }
+    .quick-replies {
+      padding: 8px 15px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quick-replies button {
+      padding: 6px 12px;
+      border-radius: 15px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      background: #eee;
+    }
+    .typing {
+      font-style: italic;
+      font-size: 13px;
+      color: #666;
+      margin: 5px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <img src="https://cdn-icons-png.flaticon.com/512/4712/4712027.png" alt="bot">
+      My Smart Chatbot
+    </div>
+    <div class="chat-body" id="chatBody"></div>
+    <div class="quick-replies">
+      <button onclick="quickReply('time')">Time ⏰</button>
+      <button onclick="quickReply('date')">Date 📅</button>
+      <button onclick="quickReply('help')">Help ❓</button>
+      <button onclick="clearChat()">Clear 🗑️</button>
+    </div>
+    <div class="chat-footer">
+      <input type="text" id="userInput" placeholder="Type a message..."/>
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const chatBody = document.getElementById("chatBody");
+
+    const replies = {
+      "hi": "Hello! 👋 How can I help you today?",
+      "hello": "Hi there! 😊",
+      "hey": "Hey! 👋 What’s up?",
+      "how are you": "I'm just a bot, but I'm doing great! Thanks for asking. How about you?",
+      "i am fine": "Glad to hear that! 😃",
+      "who are you": "I’m your smart chatbot 🤖, created to chat and assist you.",
+      "your name": "You can call me ChatBuddy 🤖.",
+      "what can you do": "I can chat with you, tell time/date, make lists, answer simple questions, and keep you company. 💡",
+      "bye": "Goodbye! 👋 Have a great day!",
+      "good night": "Good night! 🌙 Sleep well!",
+      "good morning": "Good morning! ☀️ Hope you have a wonderful day!",
+      "good afternoon": "Good afternoon! 🌤️ How’s your day going?",
+      "good evening": "Good evening! 🌆 How was your day?",
+      "thanks": "You're welcome! 🙌",
+      "thank you": "Happy to help! 🤗",
+      "help": "You can ask me for 'time', 'date', greetings, jokes, facts, motivation, or say 'I want to make list'.",
+      "time": () => `⏰ Current Time is: ${new Date().toLocaleTimeString()}`,
+      "date": () => `📅 Today’s Date is: ${new Date().toLocaleDateString()}`,
+      "weather": "I can’t check live weather 🌦️ yet, but you can ask me about time, date, or create lists.",
+      "joke": "😂 Why don’t skeletons fight each other? Because they don’t have the guts!",
+      "motivate me": "💪 Believe in yourself! You are capable of amazing things.",
+      "tell me a fact": "🌍 Did you know? Honey never spoils. Archaeologists found 3000-year-old honey that’s still edible!",
+      "who made you": "I was created by a developer 👨‍💻 like you!",
+      "do you like me": "Of course! 😃 You’re awesome!",
+      "i am bored": "Let’s fix that! You can ask me for a joke, a fact, or even make a list of fun things to do. 🎉",
+      "sing a song": "🎶 La la la… Sorry, I don’t have a voice yet, but I can share lyrics if you want!",
+      "tell me story": "📖 Once upon a time, there was a user chatting with a chatbot… and they became friends forever! 😄",
+      "how old are you": "I was just born in this browser session 😅, so I’m pretty young.",
+      "are you real": "Not really, I’m just a program 🤖… but I can talk like a friend!"
+    };
+
+    let makingList = false;
+    let userList = [];
+
+    function appendMessage(sender, text) {
+      const messageEl = document.createElement("div");
+      messageEl.classList.add("chat-message", sender);
+      messageEl.innerHTML = `<div class="bubble">${text}</div>`;
+      chatBody.appendChild(messageEl);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function botReply(text) {
+      const typingEl = document.createElement("div");
+      typingEl.classList.add("typing");
+      typingEl.innerText = "Bot is typing...";
+      chatBody.appendChild(typingEl);
+      chatBody.scrollTop = chatBody.scrollHeight;
+
+      setTimeout(() => {
+        typingEl.remove();
+        appendMessage("bot", text);
+      }, 800);
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("userInput");
+      const userText = input.value.trim().toLowerCase();
+      if (!userText) return;
+
+      appendMessage("user", input.value);
+      input.value = "";
+
+      if (makingList) {
+        if (userText === "done") {
+          botReply(`Here’s your list: <br>• ${userList.join("<br>• ")}`);
+          makingList = false;
+          userList = [];
+        } else {
+          userList.push(userText);
+          botReply(`Added "${userText}" ✅. Type 'done' to finish.`);
+        }
+        return;
+      }
+
+      setTimeout(() => {
+        if (userText.includes("list")) {
+          makingList = true;
+          botReply("Sure! Let’s create a list. Type items one by one, then type 'done' when finished.");
+        } else {
+          let reply = replies[userText];
+          if (!reply) {
+            reply = "Sorry, I don’t understand that. 😅";
+          } else if (typeof reply === "function") {
+            reply = reply();
+          }
+          botReply(reply);
+        }
+      }, 500);
+    }
+
+    function quickReply(msg) {
+      document.getElementById("userInput").value = msg;
+      sendMessage();
+    }
+
+    function clearChat() {
+      chatBody.innerHTML = "";
+      botReply("Chat cleared! Start again with 'hi' 👋");
+    }
+
+    // Greeting
+    window.onload = () => {
+      botReply("Hey there! 👋 I’m your upgraded chatbot. Type 'hi' to start.");
+    }
+  </script>
+</body>
+</html>
